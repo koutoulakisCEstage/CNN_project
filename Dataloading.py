@@ -29,7 +29,6 @@ class ImageDataset(data.Dataset):
 
         return image, label
 
-
 # data_flag = 'pathmnist'
 data_flag = 'breastmnist'
 download = True
@@ -50,9 +49,20 @@ train_data = DataClass(split='train', download=download)
 val_data = DataClass(split='val', download=download)
 test_data = DataClass(split='test', download=download)
 
-train_dataset = ImageDataset(train_data.imgs, train_data.labels)
-val_dataset = ImageDataset(val_data.imgs, val_data.labels)
-test_dataset = ImageDataset(test_data.imgs, test_data.labels)
+transform = transforms.Compose([
+    transforms.ToTensor(),  
+    transforms.Normalize(mean=[.5], std=[.5])
+])
+
+train_dataset = ImageDataset(train_data.imgs, train_data.labels, transform=transform)
+val_dataset = ImageDataset(val_data.imgs, val_data.labels, transform=transform)
+test_dataset = ImageDataset(test_data.imgs, test_data.labels, transform=transform)
+
+train_loader = data.DataLoader(train_dataset, batch_size=32, shuffle=True)
+val_loader = data.DataLoader(val_dataset, batch_size=32, shuffle=False)
+test_loader = data.DataLoader(test_dataset, batch_size=32, shuffle=False)
+
+images_test, labels_test = next(iter(train_loader))
 
 
 print("\n--- DATASET SHAPES ---")
@@ -71,25 +81,13 @@ print("Train:", len(train_dataset))
 print("Validation:", len(val_dataset))
 print("Test:", len(test_dataset))
 
+print("\n--- Data ready to use ---")
+print(images_test.shape)
+print(labels_test.shape)
+print(type(images_test))
+print(images_test.dtype)
 
 datasets = {"Train": train_dataset,
     "Validation": val_dataset,
     "Test": test_dataset}
 
-for name, dataset in datasets.items():
-    counts = Counter(dataset.labels.flatten())
-    print(f"\n{name}")
-    for label, count in sorted(counts.items()):
-        print(f"Class {label}: {count} images")
-
-
-fig, axes = plt.subplots(2, 5, figsize=(12, 6))
-
-for i, ax in enumerate(axes.flat):
-    image, label = train_dataset[i]
-    ax.imshow(image, cmap='gray')
-    ax.set_title(f"Label: {label.item()}")
-    ax.axis('off')
-
-plt.tight_layout()
-plt.show()
