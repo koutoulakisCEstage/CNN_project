@@ -5,35 +5,33 @@ import torch.nn as nn
 import torch.optim as optim
 import torch.utils.data as data
 import torchvision.transforms as transforms
-
+import matplotlib.pyplot as plt
+from collections import Counter
 import medmnist
 
-#In this file, we define the data loading and preprocessing functions for the MedMNIST dataset.
-#The MedMNIST dataset is a collection of medical images that can be used for various machine learning tasks, such as classification and segmentation. 
-#The code below includes functions to load the dataset, apply transformations, and create data loaders for training and evaluation.
+# In this file, we define the data loading and preprocessing functions for the MedMNIST dataset.
 class ImageDataset(data.Dataset):
-    #The ImageDataset class is a custom dataset class that inherits from the PyTorch Dataset class.
-    #The constructor (__init__) takes in the data, labels, and an optional transform parameter.
-    #Transforms are used to apply data augmentation or preprocessing techniques to the images before they are fed into the model.
-    def __init__(self, data, labels,transform=None):
+
+    def __init__(self, data, labels, transform=None):
         self.data = data
         self.labels = labels
-        self.transform = transform 
-    # This is useful for iterating over the dataset during training or evaluation.
+        self.transform = transform
+
     def __len__(self):
         return len(self.data)
-    #It retrieves a single sample from the dataset based on the provided index (idx).
+
     def __getitem__(self, idx):
         image = self.data[idx]
         label = self.labels[idx]
-        #If a transform is provided, it applies the transform to the image before returning it along with its corresponding label.
+
         if self.transform:
             image = self.transform(image)
-        #it returns the image and label as a tuple. This allows the DataLoader to access individual samples during training or evaluation.
+
         return image, label
-# 
-data_flag = 'pathmnist'
-# data_flag = 'breastmnist'
+
+
+# data_flag = 'pathmnist'
+data_flag = 'breastmnist'
 download = True
 
 info = medmnist.INFO[data_flag]
@@ -42,3 +40,56 @@ n_channels = info['n_channels']
 n_classes = len(info['label'])
 
 DataClass = getattr(medmnist, info['python_class'])
+
+print("Task:", task)
+print("Channels:", n_channels)
+print("Number of classes:", n_classes)
+print("Labels:", info['label'])
+
+train_data = DataClass(split='train', download=download)
+val_data = DataClass(split='val', download=download)
+test_data = DataClass(split='test', download=download)
+
+train_dataset = ImageDataset(train_data.imgs, train_data.labels)
+val_dataset = ImageDataset(val_data.imgs, val_data.labels)
+test_dataset = ImageDataset(test_data.imgs, test_data.labels)
+
+
+print("\n--- DATASET SHAPES ---")
+print("Train images:", train_dataset.data.shape)
+print("Train labels:", train_dataset.labels.shape)
+
+print("Validation images:", val_dataset.data.shape)
+print("Validation labels:", val_dataset.labels.shape)
+
+print("Test images:", test_dataset.data.shape)
+print("Test labels:", test_dataset.labels.shape)
+
+
+print("\n--- NUMBER OF IMAGES ---")
+print("Train:", len(train_dataset))
+print("Validation:", len(val_dataset))
+print("Test:", len(test_dataset))
+
+
+datasets = {"Train": train_dataset,
+    "Validation": val_dataset,
+    "Test": test_dataset}
+
+for name, dataset in datasets.items():
+    counts = Counter(dataset.labels.flatten())
+    print(f"\n{name}")
+    for label, count in sorted(counts.items()):
+        print(f"Class {label}: {count} images")
+
+
+fig, axes = plt.subplots(2, 5, figsize=(12, 6))
+
+for i, ax in enumerate(axes.flat):
+    image, label = train_dataset[i]
+    ax.imshow(image, cmap='gray')
+    ax.set_title(f"Label: {label.item()}")
+    ax.axis('off')
+
+plt.tight_layout()
+plt.show()
