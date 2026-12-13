@@ -64,7 +64,7 @@ test_loader = data.DataLoader(test_dataset, batch_size=32, shuffle=False)
 
 images_test, labels_test = next(iter(train_loader))
 
-
+#Simple Neural Network model
 class Simple_NN(nn.Module):
     def __init__(self,input_size,n_classes):
         super().__init__()
@@ -85,7 +85,42 @@ input_size = n_channels * image_height * image_width
 
 model = Simple_NN(input_size, n_classes)
 
+#Entropy loss 
+criterion = nn.CrossEntropyLoss()
+output = model(images_test)
+loss=criterion(output,labels_test.squeeze(1).long())
+optimizer = optim.Adam(model.parameters(), lr=0.001)
+val_loss = 0.0
+train_loss = 0.0
 
+#Τraining the model
+num_epochs = 10 
+for epoch in range(num_epochs):
+    model.train()
+    for images, labels in train_loader:
+        optimizer.zero_grad()
+        output = model(images)
+        loss = criterion(output, labels.squeeze(1).long())
+        loss.backward()
+        optimizer.step()
+        train_loss += loss.item() * images.size(0)
+    train_loss /= len(train_loader.dataset)
+    model.eval()
+    with torch.no_grad():
+        for images, labels in val_loader:
+            output = model(images)
+            loss = criterion(output, labels.squeeze(1).long())
+            labels=labels.squeeze(1).long()
+            val_loss += loss.item() * images.size(0)
+val_loss /= len(val_loader.dataset)
+
+
+for images, labels in val_loader:
+    output = model(images)
+    loss = criterion(output, labels.squeeze(1).long())
+
+
+#Verify the model with a forward pass
 print("\n--- DATASET SHAPES ---")
 print("Train images:", train_dataset.data.shape)
 print("Train labels:", train_dataset.labels.shape)
@@ -119,3 +154,5 @@ output = model(images_test)
 
 print("Input:", images_test.shape)
 print("Output:", output.shape)
+
+print(f"Epoch {epoch+1}/{num_epochs} | train loss: {train_loss:.4f} | val loss: {val_loss:.4f}")
