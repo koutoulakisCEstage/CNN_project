@@ -65,6 +65,27 @@ test_loader = data.DataLoader(test_dataset, batch_size=32, shuffle=False)
 images_test, labels_test = next(iter(train_loader))
 
 
+class Simple_NN(nn.Module):
+    def __init__(self,input_size,n_classes):
+        super().__init__()
+        self.input_size = input_size
+        self.n_classes = n_classes
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(input_size, n_classes)
+    def forward(self,x):
+        x = self.flatten(x) 
+        x = self.fc(x)
+        return x
+
+image_height = train_dataset.data.shape[1]
+image_width = train_dataset.data.shape[2]
+n_channels = train_dataset[0][0].shape[0]
+
+input_size = n_channels * image_height * image_width
+
+model = Simple_NN(input_size, n_classes)
+
+
 print("\n--- DATASET SHAPES ---")
 print("Train images:", train_dataset.data.shape)
 print("Train labels:", train_dataset.labels.shape)
@@ -91,3 +112,10 @@ datasets = {"Train": train_dataset,
     "Validation": val_dataset,
     "Test": test_dataset}
 
+
+print("\n--- Simple Neural Network ---")
+
+output = model(images_test)
+
+print("Input:", images_test.shape)
+print("Output:", output.shape)
