@@ -90,12 +90,13 @@ criterion = nn.CrossEntropyLoss()
 output = model(images_test)
 loss=criterion(output,labels_test.squeeze(1).long())
 optimizer = optim.Adam(model.parameters(), lr=0.001)
-val_loss = 0.0
-train_loss = 0.0
+
 
 #Τraining the model
 num_epochs = 10 
 for epoch in range(num_epochs):
+    val_loss = 0.0
+    train_loss = 0.0
     model.train()
     for images, labels in train_loader:
         optimizer.zero_grad()
